@@ -1,0 +1,2203 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Tốc Ký 5 Giây — Truy Hồi Trí Nhớ</title>
+  <!-- PeerJS CDN for Online P2P Mode -->
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <style>
+    :root {
+      --bg: #fff8f3;
+      --card: #ffffff;
+      --soft: #fff0e6;
+      --pink: #ff8fab;
+      --pink-deep: #fb6f92;
+      --pink-soft: #ffe5ec;
+      --butter: #ffd166;
+      --butter-soft: #fff5d6;
+      --mint: #72efdd;
+      --mint-deep: #1fa89a;
+      --mint-soft: #e3fcf8;
+      --red: #ef476f;
+      --red-soft: #ffe0e8;
+      --text: #4a4e69;
+      --muted: #8a8ca3;
+      --border: #f0dfd4;
+      --shadow: 0 10px 26px rgba(155, 114, 127, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 12% 12%, rgba(255, 143, 171, 0.16), transparent 36%),
+        radial-gradient(circle at 88% 18%, rgba(255, 209, 102, 0.2), transparent 35%),
+        radial-gradient(circle at 75% 88%, rgba(114, 239, 221, 0.22), transparent 40%),
+        var(--bg);
+      color: var(--text);
+      font-family: "Nunito", "Quicksand", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+      overscroll-behavior: none;
+    }
+
+    .app {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      height: 100dvh;
+      width: 100vw;
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px));
+      gap: 7px;
+    }
+
+    /* ---------- Header ---------- */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 7px 11px;
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      box-shadow: 0 4px 16px rgba(155, 114, 127, 0.08);
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .brand-icon { font-size: 20px; line-height: 1; }
+
+    .brand-title {
+      font-size: 14px;
+      font-weight: 900;
+      color: var(--pink-deep);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand-sub {
+      font-size: 10.5px;
+      color: var(--muted);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      background: var(--soft);
+      border: 1px solid var(--border);
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    .net-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #f59e0b;
+      flex-shrink: 0;
+    }
+    .net-dot.connected { background: var(--mint-deep); box-shadow: 0 0 8px rgba(31, 168, 154, 0.6); }
+    .net-dot.connecting { background: #f59e0b; animation: pulse 1s infinite ease-in-out; }
+    .net-dot.disconnected { background: var(--red); }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.85); }
+    }
+
+    .icon-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-size: 14px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: manipulation;
+    }
+    .icon-btn:hover { background: var(--soft); }
+
+    /* ---------- Buttons & Inputs ---------- */
+    .btn {
+      border: none;
+      border-radius: 13px;
+      padding: 9px 14px;
+      font-size: 13px;
+      font-weight: 800;
+      font-family: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.12s ease, filter 0.12s ease;
+      touch-action: manipulation;
+      white-space: nowrap;
+    }
+    .btn:active { transform: scale(0.95); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-sm { padding: 6px 11px; font-size: 11.5px; border-radius: 10px; }
+
+    .btn-pink {
+      background: linear-gradient(135deg, var(--pink), var(--pink-deep));
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(251, 111, 146, 0.28);
+    }
+    .btn-mint {
+      background: linear-gradient(135deg, var(--mint), #45d1c0);
+      color: #164440;
+      box-shadow: 0 4px 14px rgba(31, 168, 154, 0.25);
+    }
+    .btn-butter {
+      background: linear-gradient(135deg, #ffe08a, var(--butter));
+      color: #5f4200;
+      box-shadow: 0 4px 14px rgba(255, 209, 102, 0.35);
+    }
+    .btn-soft {
+      background: var(--soft);
+      color: var(--text);
+      border: 1.5px solid var(--border);
+    }
+    .btn-danger {
+      background: var(--red-soft);
+      color: var(--red);
+      border: 1.5px solid rgba(239, 71, 111, 0.3);
+    }
+
+    .input {
+      flex: 1;
+      min-width: 0;
+      padding: 8px 11px;
+      border-radius: 11px;
+      border: 1.5px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      font-size: 13px;
+      font-family: inherit;
+      outline: none;
+    }
+    .input:focus { border-color: var(--pink); }
+
+    .row { display: flex; gap: 7px; align-items: center; }
+
+    /* ---------- Screens ---------- */
+    .screen {
+      display: none;
+      flex: 1;
+      min-height: 0;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .screen.active { display: flex; }
+
+    .card {
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+      padding: 12px;
+    }
+
+    /* ---------- Step 1: Topic & 20 Words ---------- */
+    .setup-scroll {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      padding-right: 2px;
+    }
+
+    .topic-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: var(--butter-soft);
+      border: 2px solid var(--butter);
+      border-radius: 16px;
+      padding: 10px 14px;
+    }
+
+    .topic-name {
+      font-size: 19px;
+      font-weight: 900;
+      color: #6b4b00;
+    }
+
+    .topic-name.spinning {
+      animation: popText 0.14s infinite alternate;
+    }
+
+    @keyframes popText {
+      from { transform: scale(0.96); opacity: 0.7; }
+      to { transform: scale(1.04); opacity: 1; }
+    }
+
+    .toggles-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      align-items: center;
+    }
+
+    .toggle-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border);
+      background: var(--card);
+      font-size: 11.5px;
+      font-weight: 800;
+      cursor: pointer;
+      user-select: none;
+    }
+    .toggle-pill input { accent-color: var(--pink-deep); cursor: pointer; }
+
+    .words-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+    @media (min-width: 680px) {
+      .words-grid { grid-template-columns: repeat(4, 1fr); }
+    }
+
+    .word-slot {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--soft);
+      border: 1.5px solid var(--border);
+      border-radius: 11px;
+      padding: 4px 6px;
+    }
+
+    .word-num {
+      min-width: 22px;
+      height: 22px;
+      border-radius: 7px;
+      background: var(--pink-soft);
+      color: var(--pink-deep);
+      font-size: 11px;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .word-slot input {
+      width: 100%;
+      min-width: 0;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 700;
+      font-family: inherit;
+      outline: none;
+    }
+
+    /* ---------- Step 2: 5-Second Drawing ---------- */
+    .draw-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 12px;
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      flex-shrink: 0;
+    }
+
+    .slot-badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--pink-soft);
+      color: var(--pink-deep);
+      font-size: 12.5px;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    .prompt-word {
+      flex: 1;
+      text-align: center;
+      font-size: 16px;
+      font-weight: 900;
+      color: var(--text);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .timer-num {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 18px;
+      font-weight: 900;
+      color: var(--mint-deep);
+      min-width: 52px;
+      text-align: right;
+    }
+    .timer-num.warn { color: #d97706; }
+    .timer-num.danger { color: var(--red); animation: pulse 0.45s infinite ease-in-out; }
+
+    .progress-track {
+      height: 10px;
+      border-radius: 999px;
+      background: #f2e8e0;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--mint-deep), var(--mint));
+      transition: width 0.06s linear;
+    }
+    .progress-fill.warn { background: linear-gradient(90deg, #f59e0b, var(--butter)); }
+    .progress-fill.danger {
+      background: linear-gradient(90deg, #d90429, var(--red));
+      animation: blinkBar 0.35s infinite alternate;
+    }
+    @keyframes blinkBar {
+      from { opacity: 1; }
+      to { opacity: 0.55; }
+    }
+
+    .canvas-stage {
+      flex: 1;
+      min-height: 180px;
+      position: relative;
+      background: #fff;
+      border: 2.5px solid var(--border);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    #draw-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: crosshair;
+      background: #fff;
+    }
+
+    .flash-word-overlay {
+      position: absolute;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(255, 248, 243, 0.88);
+      pointer-events: none;
+      text-align: center;
+      padding: 16px;
+    }
+    .flash-word-overlay.open { display: flex; }
+    .flash-word-text {
+      font-size: clamp(24px, 6vw, 42px);
+      font-weight: 900;
+      color: var(--pink-deep);
+      background: #fff;
+      padding: 12px 22px;
+      border-radius: 18px;
+      border: 2.5px solid var(--pink);
+      box-shadow: 0 12px 28px rgba(251, 111, 146, 0.22);
+    }
+
+    .draw-tools {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    /* 20-slot thumbnail strip */
+    .thumb-strip {
+      display: flex;
+      gap: 5px;
+      overflow-x: auto;
+      padding: 5px 6px;
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      flex-shrink: 0;
+    }
+
+    .thumb-item {
+      min-width: 44px;
+      height: 36px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border);
+      background: #fffdfb;
+      position: relative;
+      overflow: hidden;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      font-weight: 900;
+      color: var(--muted);
+    }
+    .thumb-item.current {
+      border-color: var(--pink-deep);
+      box-shadow: 0 0 0 2px rgba(251, 111, 146, 0.3);
+      color: var(--pink-deep);
+    }
+    .thumb-item.done { border-color: var(--mint-deep); }
+    .thumb-item img { width: 100%; height: 100%; object-fit: contain; display: block; }
+    .thumb-idx {
+      position: absolute;
+      top: 1px;
+      left: 2px;
+      font-size: 9px;
+      font-weight: 900;
+      background: rgba(255, 255, 255, 0.85);
+      padding: 0 3px;
+      border-radius: 4px;
+      color: var(--text);
+    }
+
+    /* ---------- Step 3: Memory Quiz ---------- */
+    .quiz-stage {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .quiz-img-card {
+      position: relative;
+      width: 100%;
+      flex: 1;
+      min-height: 180px;
+      max-height: 460px;
+      background: #fff;
+      border: 2.5px solid var(--border);
+      border-radius: 20px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .quiz-img-card img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      display: block;
+      transition: filter 0.25s ease;
+    }
+
+    .quiz-img-card.blind img {
+      filter: blur(22px) brightness(0.95);
+    }
+
+    .blind-overlay {
+      position: absolute;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 8px;
+      padding: 20px;
+      text-align: center;
+      background: repeating-linear-gradient(
+        -45deg,
+        rgba(255, 209, 102, 0.86),
+        rgba(255, 209, 102, 0.86) 16px,
+        rgba(255, 229, 158, 0.9) 16px,
+        rgba(255, 229, 158, 0.9) 32px
+      );
+      color: #5f4200;
+      font-weight: 900;
+    }
+    .quiz-img-card.blind .blind-overlay { display: flex; }
+
+    .answer-box {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 14px;
+      background: var(--butter-soft);
+      border: 1.5px solid var(--butter);
+      text-align: center;
+      font-size: 14px;
+      font-weight: 800;
+      color: #5f4200;
+      flex-shrink: 0;
+    }
+
+    .reaction-pop {
+      position: fixed;
+      top: 42%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.5);
+      font-size: 56px;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 90;
+      transition: transform 0.28s cubic-bezier(0.2, 1.3, 0.4, 1), opacity 0.28s ease;
+      text-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+    }
+    .reaction-pop.show {
+      opacity: 1;
+      transform: translate(-50%, -70%) scale(1.15);
+    }
+
+    /* ---------- Step 4: Summary 4x5 Grid ---------- */
+    .summary-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding-bottom: 12px;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 9px;
+    }
+    @media (min-width: 540px) {
+      .summary-grid { grid-template-columns: repeat(4, 1fr); }
+    }
+    @media (min-width: 820px) {
+      .summary-grid { grid-template-columns: repeat(5, 1fr); }
+    }
+
+    .sum-cell {
+      background: #fff;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 6px 6px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      box-shadow: 0 4px 12px rgba(105, 84, 96, 0.08);
+    }
+    .sum-cell.ok { border-color: var(--mint-deep); background: #f7fffd; }
+    .sum-cell.bad { border-color: #f4a4b7; background: #fff9fb; }
+
+    .sum-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 900;
+    }
+    .sum-mark-ok { color: var(--mint-deep); font-size: 13px; }
+    .sum-mark-bad { color: var(--red); font-size: 13px; }
+
+    .sum-img-wrap {
+      aspect-ratio: 4 / 3;
+      border-radius: 7px;
+      border: 1px solid #f4ebe4;
+      overflow: hidden;
+      background: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .sum-img-wrap img { width: 100%; height: 100%; object-fit: contain; display: block; }
+
+    .sum-word {
+      font-size: 11.5px;
+      font-weight: 800;
+      text-align: center;
+      color: var(--text);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .penalty-box {
+      margin-top: 8px;
+      padding: 10px 14px;
+      border-radius: 14px;
+      background: var(--pink-soft);
+      border: 1.5px dashed var(--pink-deep);
+      color: #8c2142;
+      font-size: 13px;
+      font-weight: 800;
+      text-align: center;
+    }
+
+    /* ---------- Modals ---------- */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(74, 78, 105, 0.44);
+      backdrop-filter: blur(5px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 50;
+    }
+    .modal-backdrop.open { opacity: 1; pointer-events: auto; }
+
+    .modal-card {
+      width: min(440px, 95vw);
+      max-height: 92dvh;
+      overflow-y: auto;
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 24px;
+      padding: 20px 18px 18px;
+      box-shadow: 0 22px 60px rgba(74, 78, 105, 0.24);
+      text-align: center;
+    }
+
+    .modal-title { font-size: 21px; font-weight: 900; color: var(--pink-deep); margin-bottom: 4px; }
+    .modal-sub { font-size: 12.5px; color: var(--muted); margin-bottom: 12px; line-height: 1.45; }
+
+    .section-box {
+      background: var(--bg);
+      border: 1.5px solid var(--border);
+      border-radius: 15px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      text-align: left;
+    }
+
+    .section-label {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .room-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 24px;
+      font-weight: 900;
+      letter-spacing: 5px;
+      color: var(--pink-deep);
+      text-align: center;
+      margin: 6px 0 8px;
+    }
+
+    .status-line {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      margin-top: 8px;
+      padding: 7px 10px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--mint-soft);
+      color: #165e56;
+    }
+    .status-line.open { display: flex; }
+    .status-line.error { background: var(--red-soft); color: var(--red); }
+
+    .copy-note {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--mint-deep);
+      text-align: center;
+      min-height: 16px;
+      margin-top: 4px;
+    }
+
+    @media (max-width: 540px) {
+      .brand-sub { display: none; }
+      .net-text { display: none; }
+      .prompt-word { font-size: 14px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="reaction-pop" id="reaction-pop">❤️</div>
+
+  <div class="app">
+    <!-- Header -->
+    <header class="header">
+      <div class="brand">
+        <span class="brand-icon">⚡</span>
+        <div>
+          <div class="brand-title">Tốc Ký 5 Giây</div>
+          <div class="brand-sub">Truy hồi trí nhớ 20 ô</div>
+        </div>
+      </div>
+
+      <div class="header-right">
+        <div class="pill" title="Tổng điểm 2 người">
+          <span id="hdr-score">P1 0 · P2 0</span>
+        </div>
+        <div class="pill" id="net-pill" title="Trạng thái kết nối">
+          <span class="net-dot connecting" id="net-dot"></span>
+          <span class="net-text" id="net-text">Local</span>
+        </div>
+        <button class="icon-btn" id="btn-sound" title="Bật/tắt âm thanh">🔊</button>
+        <button class="icon-btn" id="btn-home" title="Mở sảnh chế độ chơi">🏠</button>
+      </div>
+    </header>
+
+    <!-- STEP 1: Setup Topic & 20 Words -->
+    <section class="screen active" id="screen-setup">
+      <div class="setup-scroll">
+        <div class="topic-banner">
+          <div>
+            <div style="font-size:11px;font-weight:800;color:#946b00;text-transform:uppercase;letter-spacing:0.6px;">Chủ đề lượt này</div>
+            <div class="topic-name" id="topic-name">Trái cây</div>
+          </div>
+          <div class="row">
+            <button class="btn btn-butter btn-sm" id="btn-spin-topic">🎲 Bốc thăm Chủ đề</button>
+            <button class="btn btn-soft btn-sm" id="btn-shuffle-words">🔄 Đổi bộ từ</button>
+          </div>
+        </div>
+
+        <div class="card" style="padding:10px 12px;">
+          <div class="toggles-row">
+            <label class="toggle-pill" title="Tự chọn ngẫu nhiên 3 câu úp kín hình vẽ để thử thách trí nhớ chay">
+              <input type="checkbox" id="chk-blind" checked />
+              <span>🫣 Úp giấy (3 câu khó)</span>
+            </label>
+            <label class="toggle-pill" title="Hiện to từ khóa 1 giây đầu trước khi vẽ">
+              <input type="checkbox" id="chk-flash" checked />
+              <span>👀 Hiện từ 1s đầu</span>
+            </label>
+            <label class="toggle-pill" id="wrap-speech" title="Tự đọc to từ khóa bằng giọng tiếng Việt (chế độ 1 máy)">
+              <input type="checkbox" id="chk-speech" />
+              <span>🗣️ Đọc giọng Việt</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="card">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;gap:8px;flex-wrap:wrap;">
+            <span style="font-size:12.5px;font-weight:900;">20 từ khóa gợi ý (có thể sửa tay tự do)</span>
+            <span style="font-size:11px;font-weight:700;color:var(--muted);" id="setup-role-info">Người Ra Đề: P1 · Người Vẽ: P2</span>
+          </div>
+          <div class="words-grid" id="words-grid"></div>
+        </div>
+      </div>
+
+      <button class="btn btn-pink" id="btn-start-draw" style="width:100%;padding:12px;font-size:15px;">
+        ⚡ Bắt đầu Tốc ký! (20 ô × 5 giây)
+      </button>
+    </section>
+
+    <!-- STEP 2: 5-Second Speed Drawing -->
+    <section class="screen" id="screen-draw">
+      <div class="draw-top">
+        <span class="slot-badge" id="draw-slot-badge">Ô 1 / 20</span>
+        <div class="prompt-word" id="draw-prompt">Sẵn sàng...</div>
+        <div class="timer-num" id="draw-timer">5.0s</div>
+      </div>
+
+      <div class="progress-track">
+        <div class="progress-fill" id="draw-progress"></div>
+      </div>
+
+      <div class="canvas-stage" id="canvas-stage">
+        <canvas id="draw-canvas"></canvas>
+        <div class="flash-word-overlay" id="flash-overlay">
+          <div class="flash-word-text" id="flash-word-text">Từ khóa</div>
+        </div>
+      </div>
+
+      <div class="draw-tools">
+        <div class="row">
+          <button class="btn btn-soft btn-sm" id="btn-clear-pad">🧹 Xóa ô này</button>
+          <button class="btn btn-butter btn-sm" id="btn-speak-again" style="display:none;">🗣️ Đọc lại</button>
+        </div>
+        <button class="btn btn-danger btn-sm" id="btn-emergency-stop">⏹ Dừng khẩn cấp</button>
+      </div>
+
+      <div class="thumb-strip" id="thumb-strip"></div>
+    </section>
+
+    <!-- STEP 3: Memory Recall Quiz -->
+    <section class="screen" id="screen-quiz">
+      <div class="draw-top">
+        <span class="slot-badge" id="quiz-progress">Câu 1 / 20</span>
+        <div class="prompt-word" id="quiz-question">Ô số ? là gì?</div>
+        <span class="pill" id="quiz-score-pill">Đúng: 0</span>
+      </div>
+
+      <div class="quiz-stage">
+        <div class="quiz-img-card" id="quiz-img-card">
+          <img id="quiz-img" alt="Bức vẽ tốc ký" />
+          <div class="blind-overlay">
+            <div style="font-size:34px;">🫣</div>
+            <div style="font-size:17px;">Câu thử thách trí nhớ chay — Không được nhìn hình!</div>
+            <div style="font-size:12.5px;opacity:0.85;" id="blind-slot-hint">Hãy nhớ lại xem bạn đã vẽ gì ở ô này?</div>
+          </div>
+        </div>
+
+        <div class="answer-box" id="quiz-answer-box">
+          Từ khóa gốc: <span id="quiz-secret-word">---</span>
+        </div>
+
+        <!-- Guesser quick chat input (Online) -->
+        <form class="row" id="quiz-guess-form" style="width:100%;display:none;">
+          <input type="text" class="input" id="quiz-guess-input" placeholder="Gõ nhanh đáp án bạn nhớ..." autocomplete="off" />
+          <button type="submit" class="btn btn-pink btn-sm">Gửi</button>
+        </form>
+
+        <!-- Judge Buttons (Asker / Local) -->
+        <div class="row" id="quiz-judge-row" style="width:100%;">
+          <button class="btn btn-danger" id="btn-mark-wrong" style="flex:1;padding:12px;">😅 Sai / Không dịch nổi (0)</button>
+          <button class="btn btn-mint" id="btn-mark-right" style="flex:1;padding:12px;">✅ Đúng (+1 điểm)</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 4: Summary 4x5 Grid -->
+    <section class="screen" id="screen-summary">
+      <div class="card" style="padding:10px 14px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+        <div>
+          <div style="font-size:17px;font-weight:900;color:var(--pink-deep);" id="sum-title">Tổng kết 20 ô</div>
+          <div style="font-size:12px;font-weight:700;color:var(--muted);" id="sum-sub">Chủ đề: ---</div>
+        </div>
+        <div class="row">
+          <button class="btn btn-butter btn-sm" id="btn-export-png">📸 Lưu ảnh bảng 20 ô (PNG)</button>
+          <button class="btn btn-pink btn-sm" id="btn-swap-role">💞 Đổi vai (Lượt tiếp)</button>
+        </div>
+      </div>
+
+      <div class="penalty-box" id="penalty-box" style="display:none;"></div>
+
+      <div class="summary-scroll">
+        <div class="summary-grid" id="summary-grid"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Lobby Modal -->
+  <div class="modal-backdrop open" id="lobby-modal" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-title">Tốc Ký 5 Giây ⚡</div>
+      <p class="modal-sub">Vẽ liên tiếp 20 từ trong 5 giây rồi truy hồi trí nhớ xem bạn nhớ được bao nhiêu hình!</p>
+
+      <div class="section-box">
+        <div class="section-label">Tên của bạn</div>
+        <div class="row">
+          <input type="text" class="input" id="input-my-name" value="Anh" maxlength="14" placeholder="Tên của bạn..." />
+          <input type="text" class="input" id="input-p2-name" value="Em" maxlength="14" placeholder="Tên người chơi 2..." />
+        </div>
+      </div>
+
+      <div class="section-box">
+        <div class="section-label">Chơi cùng 1 máy (Local)</div>
+        <button class="btn btn-butter" id="btn-play-local" style="width:100%;">
+          🛋️ Chơi cùng 1 máy / Ngồi cạnh nhau
+        </button>
+      </div>
+
+      <div class="section-box">
+        <div class="section-label">Chơi Online 2 người qua Link (PeerJS)</div>
+        <button class="btn btn-pink" id="btn-create-room" style="width:100%;margin-bottom:8px;">💌 Tạo phòng mới</button>
+
+        <div id="room-info-box" style="display:none;margin-bottom:8px;">
+          <div class="room-code" id="room-code-display">-----</div>
+          <div class="row">
+            <input type="text" class="input" id="invite-link-input" readonly />
+            <button class="btn btn-mint btn-sm" id="btn-copy-link" style="padding:9px 11px;">Copy Link</button>
+          </div>
+          <div class="copy-note" id="copy-note"></div>
+        </div>
+
+        <div class="row">
+          <input type="text" class="input" id="join-room-input" placeholder="Dán mã phòng hoặc link..." />
+          <button class="btn btn-mint" id="btn-join-room">Vào phòng</button>
+        </div>
+      </div>
+
+      <div class="status-line" id="lobby-status">
+        <span class="net-dot connecting" id="lobby-status-dot"></span>
+        <span id="lobby-status-text">Đang kết nối...</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Notice Modal -->
+  <div class="modal-backdrop" id="notice-modal" role="dialog" aria-modal="true">
+    <div class="modal-card" style="width:min(380px, 92vw);">
+      <div class="modal-title" id="notice-title">Thông báo</div>
+      <p class="modal-sub" id="notice-sub">---</p>
+      <button class="btn btn-pink" id="btn-notice-ok" style="width:100%;">Quay về sảnh</button>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      // ============================================================
+      // 1. WORD BANK (6 Themes × 20+ Words + Fun Penalties)
+      // ============================================================
+      const WordBank = {
+        themes: [
+          {
+            name: "Trái cây",
+            words: [
+              "Quả táo", "Quả chuối", "Quả dưa hấu", "Quả xoài", "Quả cam",
+              "Quả nho", "Quả dâu tây", "Quả dứa (thơm)", "Quả dừa", "Quả sầu riêng",
+              "Quả thanh long", "Quả bơ", "Quả ổi", "Quả chôm chôm", "Quả măng cụt",
+              "Quả vải", "Quả chanh", "Quả đu đủ", "Quả mít", "Quả khế"
+            ]
+          },
+          {
+            name: "Động vật",
+            words: [
+              "Con mèo", "Con chó", "Con gà", "Con vịt", "Con heo (lợn)",
+              "Con bò", "Con cá", "Con thỏ", "Con voi", "Con hươu cao cổ",
+              "Con rắn", "Con rùa", "Con ếch", "Con bướm", "Con chim cánh cụt",
+              "Con khỉ", "Con sư tử", "Con cua", "Con ốc sên", "Con nhện"
+            ]
+          },
+          {
+            name: "Đồ vật trong nhà",
+            words: [
+              "Cái ghế", "Cái bàn", "Cái giường", "Cái gối", "Cái quạt",
+              "Cái tivi", "Cái tủ lạnh", "Cái đồng hồ", "Cái đèn ngủ", "Cái chổi",
+              "Cái kéo", "Cái bàn chải", "Cái gương", "Cái cốc (ly)", "Cái ấm nước",
+              "Cái chảo", "Cái dù (ô)", "Cái khóa cửa", "Cái ổ điện", "Cái điều khiển"
+            ]
+          },
+          {
+            name: "Món ăn & Đồ uống Việt",
+            words: [
+              "Phở", "Bánh mì", "Cơm tấm", "Bún đậu mắm tôm", "Trà sữa trân châu",
+              "Bánh chưng", "Bánh xèo", "Gỏi cuốn", "Trứng ốp la", "Mì gói",
+              "Xiên bẩn", "Cà phê sữa đá", "Nước mía", "Kem que", "Bánh bao",
+              "Cháo lòng", "Lẩu", "Gà rán", "Khoai tây chiên", "Pizza"
+            ]
+          },
+          {
+            name: "Phương tiện & Giao thông",
+            words: [
+              "Xe đạp", "Xe máy", "Ô tô", "Xe buýt", "Xe tải",
+              "Xe cứu thương", "Xe cảnh sát", "Xe tăng", "Tàu hỏa", "Máy bay",
+              "Trực thăng", "Tàu thủy", "Thuyền buồm", "Tên lửa", "Khinh khí cầu",
+              "Xe lu", "Xe đẩy siêu thị", "Ván trượt", "Đèn giao thông", "Mũ bảo hiểm"
+            ]
+          },
+          {
+            name: "Nghề nghiệp",
+            words: [
+              "Bác sĩ", "Y tá", "Giáo viên", "Cảnh sát", "Lính cứu hỏa",
+              "Đầu bếp", "Thợ cắt tóc", "Phi công", "Nông dân", "Thợ xây",
+              "Nhiếp ảnh gia", "Ca sĩ", "Cầu thủ bóng đá", "Shipper", "Lập trình viên",
+              "Họa sĩ", "Phi hành gia", "Thám tử", "Tài xế", "Thợ sửa xe"
+            ]
+          },
+          {
+            name: "Hẹn hò & Cặp đôi",
+            words: [
+              "Nắm tay", "Ôm nhau", "Hôn má", "Trà sữa 2 ống hút", "Đi xem phim",
+              "Nhẫn cưới", "Bó hoa hồng", "Trái tim vỡ", "Gấu bông", "Chụp ảnh chung",
+              "Bữa tối nến", "Giận dỗi", "Xin lỗi", "Đi dạo biển", "Ngắm hoàng hôn",
+              "Ghen tuông", "Tặng quà", "Tin nhắn yêu thương", "Gọi video", "Ngủ gật"
+            ]
+          },
+          {
+            name: "Thể thao & Giải trí",
+            words: [
+              "Bóng đá", "Bóng rổ", "Cầu lông", "Bóng bàn", "Bơi lội",
+              "Chạy bộ", "Đạp xe", "Nhảy dây", "Bắn cung", "Nâng tạ",
+              "Câu cá", "Cắm trại", "Chơi đàn guitar", "Hát karaoke", "Chơi cờ vua",
+              "Chơi game", "Đọc sách", "Vẽ tranh", "Khiêu vũ", "Nghe nhạc"
+            ]
+          },
+          {
+            name: "Thiên nhiên & Thời tiết",
+            words: [
+              "Mặt trời", "Mặt trăng", "Ngôi sao", "Đám mây", "Cơn mưa",
+              "Cầu vồng", "Sấm sét", "Gió bão", "Bông tuyết", "Núi lửa",
+              "Bãi biển", "Hòn đảo", "Cây dừa", "Cây xương rồng", "Bông hoa hướng dương",
+              "Cái cây", "Lá rụng", "Ngọn núi", "Lửa trại", "Hang động"
+            ]
+          },
+          {
+            name: "Đồ cá nhân & Thời trang",
+            words: [
+              "Cái nón (mũ)", "Kính râm", "Khẩu trang", "Áo thun", "Quần dài",
+              "Cái váy", "Đôi giày", "Đôi dép lào", "Đôi tất (vớ)", "Cà vạt",
+              "Đồng hồ đeo tay", "Chiếc nhẫn", "Balo", "Túi xách", "Cái ví",
+              "Chìa khóa", "Điện thoại", "Tai nghe", "Cục sạc", "Lược chải đầu"
+            ]
+          },
+          {
+            name: "Kỷ niệm học trò",
+            words: [
+              "Bảng đen", "Viên phấn", "Khăn quàng đỏ", "Áo dài trắng", "Trống trường",
+              "Bút máy (bút mực)", "Thước kẻ", "Compa", "Báo tường", "Sổ đầu bài",
+              "Ghế đá sân trường", "Cây phượng vĩ", "Mùa thi", "Trốn học", "Ngủ gật trong lớp",
+              "Ăn vụng dưới bàn", "Quay cóp", "Đi học muộn", "Phạt đứng góc lớp", "Chụp kỷ yếu"
+            ]
+          },
+          {
+            name: "Đồ dùng công nghệ / IT",
+            words: [
+              "Chuột máy tính", "Bàn phím cơ", "Màn hình kép", "Tai nghe chụp tai", "USB",
+              "Ổ cứng di động", "Cục phát Wi-Fi", "Cáp mạng (LAN)", "Máy in", "Mực in",
+              "Sạc dự phòng", "Webcam", "Loa Bluetooth", "Smartwatch", "Tay cầm chơi game",
+              "Quạt tản nhiệt", "Tua vít nhỏ", "Màn hình xanh lỗi", "Mật khẩu sai", "Đang tải (Loading...)"
+            ]
+          },
+          {
+            name: "Hành động hài hước",
+            words: [
+              "Trượt vỏ chuối", "Đá phải cạnh bàn", "Hắt hơi mạnh", "Ngáp chảy nước mắt", "Nấc cụt",
+              "Chụp ảnh tự sướng", "Bơm lốp xe", "Gãi đầu bối rối", "Nhảy lò cò", "Chạy đuổi theo xe buýt",
+              "Múa quạt", "Rửa chén vỡ", "Cháy chảo khi nấu", "Quên chìa khóa", "Hết pin điện thoại",
+              "Bị muỗi đốt", "Ăn chanh chua", "Mặc quần áo ngược", "Đi lạc đường", "Vấp ngã"
+            ]
+          }
+        ],
+
+        penalties: [
+          "Uống 1 ly nước đầy ngay lập tức 💧",
+          "Bị búng tai nhẹ 1 cái (đừng mạnh tay nha!) 👂",
+          "Kể 1 kỷ niệm đáng yêu nhất về đối phương 💕",
+          "Làm mặt xấu chụp 1 tấm ảnh kỷ niệm 🤪",
+          "Hát 1 câu tình ca thật truyền cảm 🎤",
+          "Khen đối phương 3 câu thật lòng 🌹"
+        ],
+
+        shuffle(arr) {
+          const copy = arr.slice();
+          for (let i = copy.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [copy[i], copy[j]] = [copy[j], copy[i]];
+          }
+          return copy;
+        },
+
+        pickWords(themeIndex) {
+          const theme = this.themes[themeIndex] || this.themes[0];
+          return this.shuffle(theme.words).slice(0, 20);
+        },
+
+        randomPenalty() {
+          return this.penalties[Math.floor(Math.random() * this.penalties.length)];
+        }
+      };
+
+      // ============================================================
+      // 2. AUDIO FX (Web Audio API + Web Speech API vi-VN)
+      // ============================================================
+      const AudioFX = {
+        ctx: null,
+        soundEnabled: true,
+        speechSupported: "speechSynthesis" in window,
+
+        ensure() {
+          if (!this.soundEnabled) return null;
+          if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) this.ctx = new AC();
+          }
+          if (this.ctx && this.ctx.state === "suspended") this.ctx.resume().catch(() => {});
+          return this.ctx;
+        },
+
+        tone({ freq = 520, endFreq = null, dur = 0.09, type = "sine", gain = 0.08, delay = 0 }) {
+          const ac = this.ensure();
+          if (!ac) return;
+          const now = ac.currentTime + delay;
+          const osc = ac.createOscillator();
+          const amp = ac.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          if (endFreq !== null) osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), now + dur);
+          amp.gain.setValueAtTime(0.0001, now);
+          amp.gain.linearRampToValueAtTime(gain, now + 0.01);
+          amp.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+          osc.connect(amp);
+          amp.connect(ac.destination);
+          osc.start(now);
+          osc.stop(now + dur + 0.02);
+        },
+
+        tick(urgent = false) {
+          this.tone({ freq: urgent ? 880 : 620, endFreq: urgent ? 700 : 480, dur: 0.055, type: "triangle", gain: 0.05 });
+        },
+
+        beepNext() {
+          this.tone({ freq: 940, endFreq: 1120, dur: 0.14, type: "sine", gain: 0.08 });
+        },
+
+        correct() {
+          this.tone({ freq: 660, dur: 0.09, type: "triangle", gain: 0.085, delay: 0 });
+          this.tone({ freq: 880, dur: 0.11, type: "triangle", gain: 0.09, delay: 0.08 });
+          this.tone({ freq: 1175, dur: 0.22, type: "triangle", gain: 0.09, delay: 0.16 });
+        },
+
+        wrong() {
+          this.tone({ freq: 240, endFreq: 120, dur: 0.22, type: "sawtooth", gain: 0.06 });
+        },
+
+        speak(text) {
+          if (!this.speechSupported || !state.useSpeech || !text) return;
+          try {
+            window.speechSynthesis.cancel();
+            const ut = new SpeechSynthesisUtterance(text);
+            ut.lang = "vi-VN";
+            ut.rate = 1.05;
+            window.speechSynthesis.speak(ut);
+          } catch (_) {}
+        }
+      };
+
+      // ============================================================
+      // 3. STATE & DOM REFS
+      // ============================================================
+      const STUN_CONFIG = {
+        iceServers: [
+          { urls: "stun:stun.l.google.com:19302" },
+          { urls: "stun:stun1.l.google.com:19302" }
+        ]
+      };
+
+      const state = {
+        mode: "local",           // "local" | "online"
+        isHost: true,
+        myName: "Anh",
+        p2Name: "Em",
+        totalScores: { p1: 0, p2: 0 },
+        roundTurn: 0,            // even: P1 asks / P2 draws; odd: P2 asks / P1 draws
+        themeIndex: 0,
+        words: [],               // 20 words
+        drawings: [],            // 20 dataURLs
+        results: [],             // 20 booleans (true/false)
+        blindSet: new Set(),     // 3 slot indices (0..19)
+        quizOrder: [],           // shuffled [0..19]
+        quizCursor: 0,
+        currentSlot: 0,
+        useBlind: true,
+        useFlash: true,
+        useSpeech: false,
+        phase: "setup"           // "setup" | "draw" | "quiz" | "summary"
+      };
+
+      const el = {
+        hdrScore: document.getElementById("hdr-score"),
+        netDot: document.getElementById("net-dot"),
+        netText: document.getElementById("net-text"),
+        btnSound: document.getElementById("btn-sound"),
+        btnHome: document.getElementById("btn-home"),
+        reactionPop: document.getElementById("reaction-pop"),
+        // Screens
+        screenSetup: document.getElementById("screen-setup"),
+        screenDraw: document.getElementById("screen-draw"),
+        screenQuiz: document.getElementById("screen-quiz"),
+        screenSummary: document.getElementById("screen-summary"),
+        // Setup
+        topicName: document.getElementById("topic-name"),
+        btnSpinTopic: document.getElementById("btn-spin-topic"),
+        btnShuffleWords: document.getElementById("btn-shuffle-words"),
+        chkBlind: document.getElementById("chk-blind"),
+        chkFlash: document.getElementById("chk-flash"),
+        chkSpeech: document.getElementById("chk-speech"),
+        wrapSpeech: document.getElementById("wrap-speech"),
+        setupRoleInfo: document.getElementById("setup-role-info"),
+        wordsGrid: document.getElementById("words-grid"),
+        btnStartDraw: document.getElementById("btn-start-draw"),
+        // Draw
+        drawSlotBadge: document.getElementById("draw-slot-badge"),
+        drawPrompt: document.getElementById("draw-prompt"),
+        drawTimer: document.getElementById("draw-timer"),
+        drawProgress: document.getElementById("draw-progress"),
+        canvasStage: document.getElementById("canvas-stage"),
+        drawCanvas: document.getElementById("draw-canvas"),
+        flashOverlay: document.getElementById("flash-overlay"),
+        flashWordText: document.getElementById("flash-word-text"),
+        btnClearPad: document.getElementById("btn-clear-pad"),
+        btnSpeakAgain: document.getElementById("btn-speak-again"),
+        btnEmergencyStop: document.getElementById("btn-emergency-stop"),
+        thumbStrip: document.getElementById("thumb-strip"),
+        // Quiz
+        quizProgress: document.getElementById("quiz-progress"),
+        quizQuestion: document.getElementById("quiz-question"),
+        quizScorePill: document.getElementById("quiz-score-pill"),
+        quizImgCard: document.getElementById("quiz-img-card"),
+        quizImg: document.getElementById("quiz-img"),
+        blindSlotHint: document.getElementById("blind-slot-hint"),
+        quizAnswerBox: document.getElementById("quiz-answer-box"),
+        quizSecretWord: document.getElementById("quiz-secret-word"),
+        quizGuessForm: document.getElementById("quiz-guess-form"),
+        quizGuessInput: document.getElementById("quiz-guess-input"),
+        quizJudgeRow: document.getElementById("quiz-judge-row"),
+        btnMarkWrong: document.getElementById("btn-mark-wrong"),
+        btnMarkRight: document.getElementById("btn-mark-right"),
+        // Summary
+        sumTitle: document.getElementById("sum-title"),
+        sumSub: document.getElementById("sum-sub"),
+        btnExportPng: document.getElementById("btn-export-png"),
+        btnSwapRole: document.getElementById("btn-swap-role"),
+        penaltyBox: document.getElementById("penalty-box"),
+        summaryGrid: document.getElementById("summary-grid"),
+        // Lobby
+        lobbyModal: document.getElementById("lobby-modal"),
+        inputMyName: document.getElementById("input-my-name"),
+        inputP2Name: document.getElementById("input-p2-name"),
+        btnPlayLocal: document.getElementById("btn-play-local"),
+        btnCreateRoom: document.getElementById("btn-create-room"),
+        roomInfoBox: document.getElementById("room-info-box"),
+        roomCodeDisplay: document.getElementById("room-code-display"),
+        inviteLinkInput: document.getElementById("invite-link-input"),
+        btnCopyLink: document.getElementById("btn-copy-link"),
+        copyNote: document.getElementById("copy-note"),
+        joinRoomInput: document.getElementById("join-room-input"),
+        btnJoinRoom: document.getElementById("btn-join-room"),
+        lobbyStatus: document.getElementById("lobby-status"),
+        lobbyStatusDot: document.getElementById("lobby-status-dot"),
+        lobbyStatusText: document.getElementById("lobby-status-text"),
+        // Notice
+        noticeModal: document.getElementById("notice-modal"),
+        noticeTitle: document.getElementById("notice-title"),
+        noticeSub: document.getElementById("notice-sub"),
+        btnNoticeOk: document.getElementById("btn-notice-ok")
+      };
+
+      function showScreen(name) {
+        state.phase = name;
+        el.screenSetup.classList.toggle("active", name === "setup");
+        el.screenDraw.classList.toggle("active", name === "draw");
+        el.screenQuiz.classList.toggle("active", name === "quiz");
+        el.screenSummary.classList.toggle("active", name === "summary");
+        if (name === "draw") DrawingPad.resize();
+      }
+
+      function amIAsker() {
+        if (state.mode === "local") return true;
+        const askerIsHost = (state.roundTurn % 2 === 0);
+        return state.isHost === askerIsHost;
+      }
+
+      function amIDrawer() {
+        if (state.mode === "local") return true;
+        return !amIAsker();
+      }
+
+      function drawerName() {
+        return (state.roundTurn % 2 === 0) ? state.p2Name : state.myName;
+      }
+
+      function askerName() {
+        return (state.roundTurn % 2 === 0) ? state.myName : state.p2Name;
+      }
+
+      function updateHeaderScore() {
+        el.hdrScore.textContent = `${state.myName} ${state.totalScores.p1} · ${state.p2Name} ${state.totalScores.p2}`;
+        el.setupRoleInfo.textContent = `Người Ra Đề: ${askerName()} · Người Vẽ: ${drawerName()}`;
+      }
+
+      function popReaction(emoji) {
+        el.reactionPop.textContent = emoji;
+        el.reactionPop.classList.add("show");
+        setTimeout(() => el.reactionPop.classList.remove("show"), 650);
+      }
+
+      // ============================================================
+      // 4. PEER MANAGER (PeerJS Online P2P + Google STUN)
+      // ============================================================
+      const PeerManager = {
+        prefix: "toc-ky-5s-",
+        peer: null,
+        conn: null,
+        roomCode: "",
+        manualClose: false,
+
+        setStatus(status, label) {
+          el.netDot.className = "net-dot " + status;
+          el.netText.textContent = label;
+          el.lobbyStatusDot.className = "net-dot " + status;
+          el.lobbyStatusText.textContent = label;
+          el.lobbyStatus.className = "status-line open" + (status === "disconnected" ? " error" : "");
+        },
+
+        genCode() {
+          const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+          let s = "";
+          for (let i = 0; i < 5; i++) s += chars[Math.floor(Math.random() * chars.length)];
+          return s;
+        },
+
+        parseCode(raw) {
+          if (!raw) return "";
+          const m = raw.trim().match(/[?&]room=([A-Za-z0-9]+)/i);
+          return (m ? m[1] : raw.trim()).replace(/[^A-Za-z0-9]/g, "").toUpperCase().slice(0, 8);
+        },
+
+        inviteUrl(code) {
+          const base = (window.location.origin && window.location.origin !== "null")
+            ? window.location.origin + window.location.pathname
+            : window.location.href.split("?")[0];
+          return `${base}?room=${code}`;
+        },
+
+        destroy() {
+          this.manualClose = true;
+          if (this.conn) {
+            try { if (this.conn.open) this.conn.send({ type: "LEAVE" }); this.conn.close(); } catch (_) {}
+            this.conn = null;
+          }
+          if (this.peer) {
+            try { this.peer.destroy(); } catch (_) {}
+            this.peer = null;
+          }
+          this.roomCode = "";
+          this.manualClose = false;
+          el.btnCreateRoom.disabled = false;
+          el.btnJoinRoom.disabled = false;
+        },
+
+        send(pkt) {
+          if (state.mode !== "online") return;
+          if (this.conn && this.conn.open) {
+            try { this.conn.send(pkt); } catch (_) {}
+          }
+        },
+
+        createRoom() {
+          if (typeof Peer === "undefined") {
+            this.setStatus("disconnected", "Không tải được PeerJS (kiểm tra mạng).");
+            return;
+          }
+          this.destroy();
+          state.mode = "online";
+          state.isHost = true;
+          state.myName = el.inputMyName.value.trim() || "Anh";
+          this.roomCode = this.genCode();
+
+          el.btnCreateRoom.disabled = true;
+          el.roomCodeDisplay.textContent = this.roomCode;
+          el.inviteLinkInput.value = this.inviteUrl(this.roomCode);
+          el.roomInfoBox.style.display = "block";
+          el.copyNote.textContent = "";
+          this.setStatus("connecting", "Đang tạo phòng...");
+
+          this.peer = new Peer(this.prefix + this.roomCode, { config: STUN_CONFIG });
+          this.peer.on("open", () => {
+            this.setStatus("connecting", "Đang chờ người ấy vào phòng...");
+            el.btnCreateRoom.disabled = false;
+          });
+          this.peer.on("connection", (conn) => {
+            if (this.conn && this.conn.open) { conn.close(); return; }
+            this.bind(conn);
+          });
+          this.peer.on("error", (err) => {
+            el.btnCreateRoom.disabled = false;
+            if (err && err.type === "unavailable-id") { this.createRoom(); return; }
+            this.setStatus("disconnected", `Lỗi: ${err.type || err.message}`);
+          });
+        },
+
+        joinRoom(raw) {
+          if (typeof Peer === "undefined") {
+            this.setStatus("disconnected", "Không tải được PeerJS (kiểm tra mạng).");
+            return;
+          }
+          const code = this.parseCode(raw);
+          if (code.length < 3) {
+            this.setStatus("disconnected", "Vui lòng nhập mã phòng hợp lệ.");
+            return;
+          }
+          this.destroy();
+          state.mode = "online";
+          state.isHost = false;
+          state.myName = el.inputMyName.value.trim() || "Em";
+          this.roomCode = code;
+          el.btnJoinRoom.disabled = true;
+          this.setStatus("connecting", `Đang kết nối phòng ${code}...`);
+
+          this.peer = new Peer({ config: STUN_CONFIG });
+          this.peer.on("open", () => {
+            const conn = this.peer.connect(this.prefix + code, { reliable: true });
+            this.bind(conn);
+          });
+          this.peer.on("error", (err) => {
+            el.btnJoinRoom.disabled = false;
+            this.setStatus("disconnected", `Không tìm thấy phòng ${code}`);
+          });
+        },
+
+        bind(conn) {
+          this.conn = conn;
+          conn.on("open", () => {
+            el.btnJoinRoom.disabled = false;
+            this.setStatus("connected", "Đã kết nối");
+            this.send({ type: "HELLO", name: state.myName });
+            el.lobbyModal.classList.remove("open");
+            updateHeaderScore();
+            showScreen("setup");
+          });
+          conn.on("data", (pkt) => handlePacket(pkt));
+          conn.on("close", () => {
+            if (this.manualClose) return;
+            TimerEngine.stop();
+            this.setStatus("disconnected", "Mất kết nối");
+            showNotice("Đối thủ đã rời phòng", "Kết nối PeerJS đã ngắt. Quay về sảnh để chơi lại nhé!");
+          });
+        }
+      };
+
+      // ============================================================
+      // 5. DRAWING PAD (Single Bold Pen + Fast Clear + Live Sync)
+      // ============================================================
+      const DrawingPad = {
+        ctx: el.drawCanvas.getContext("2d"),
+        drawing: false,
+        lastPt: null,
+        width: 300,
+        height: 300,
+        dpr: 1,
+
+        resize() {
+          const rect = el.canvasStage.getBoundingClientRect();
+          if (rect.width < 10 || rect.height < 10) return;
+          this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+          this.width = rect.width;
+          this.height = rect.height;
+          el.drawCanvas.width = Math.round(this.width * this.dpr);
+          el.drawCanvas.height = Math.round(this.height * this.dpr);
+          this.clear();
+        },
+
+        clear() {
+          this.ctx.save();
+          this.ctx.setTransform(1, 0, 0, 1, 0, 0);
+          this.ctx.fillStyle = "#ffffff";
+          this.ctx.fillRect(0, 0, el.drawCanvas.width, el.drawCanvas.height);
+          this.ctx.restore();
+        },
+
+        line(p1, p2) {
+          const c = this.ctx;
+          c.save();
+          c.scale(this.dpr, this.dpr);
+          c.lineCap = "round";
+          c.lineJoin = "round";
+          c.strokeStyle = "#3a3d52";
+          c.lineWidth = Math.max(4, Math.min(this.width, this.height) * 0.017);
+          c.beginPath();
+          c.moveTo(p1.x * this.width, p1.y * this.height);
+          c.lineTo(p2.x * this.width, p2.y * this.height);
+          c.stroke();
+          c.restore();
+        },
+
+        captureCompactDataUrl() {
+          // Capture compact 4:3 PNG (360×270) so PeerJS transfers all 20 drawings quickly
+          const out = document.createElement("canvas");
+          out.width = 360;
+          out.height = 270;
+          const c = out.getContext("2d");
+          c.fillStyle = "#ffffff";
+          c.fillRect(0, 0, out.width, out.height);
+          const scale = Math.min(out.width / Math.max(1, this.width), out.height / Math.max(1, this.height));
+          const dw = this.width * scale;
+          const dh = this.height * scale;
+          c.drawImage(el.drawCanvas, (out.width - dw) / 2, (out.height - dh) / 2, dw, dh);
+          return out.toDataURL("image/png");
+        },
+
+        getPt(e) {
+          const r = el.drawCanvas.getBoundingClientRect();
+          return {
+            x: Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)),
+            y: Math.max(0, Math.min(1, (e.clientY - r.top) / r.height))
+          };
+        },
+
+        bind() {
+          el.drawCanvas.addEventListener("pointerdown", (e) => {
+            if (state.phase !== "draw" || !amIDrawer()) return;
+            e.preventDefault();
+            AudioFX.ensure();
+            if (el.drawCanvas.setPointerCapture) {
+              try { el.drawCanvas.setPointerCapture(e.pointerId); } catch (_) {}
+            }
+            this.drawing = true;
+            this.lastPt = this.getPt(e);
+            this.line(this.lastPt, this.lastPt);
+            PeerManager.send({ type: "STROKE", p1: this.lastPt, p2: this.lastPt });
+          }, { passive: false });
+
+          el.drawCanvas.addEventListener("pointermove", (e) => {
+            if (!this.drawing || state.phase !== "draw" || !amIDrawer()) return;
+            e.preventDefault();
+            const pt = this.getPt(e);
+            this.line(this.lastPt, pt);
+            PeerManager.send({ type: "STROKE", p1: this.lastPt, p2: pt });
+            this.lastPt = pt;
+          }, { passive: false });
+
+          const end = () => { this.drawing = false; this.lastPt = null; };
+          el.drawCanvas.addEventListener("pointerup", end);
+          el.drawCanvas.addEventListener("pointercancel", end);
+          window.addEventListener("resize", () => { if (state.phase === "draw") this.resize(); });
+        }
+      };
+
+      // ============================================================
+      // 6. TIMER ENGINE (Exact 5.0s per slot × 20 consecutive slots)
+      // ============================================================
+      const TimerEngine = {
+        rafId: null,
+        slotDurationMs: 5000,
+        startTime: 0,
+        lastWholeSec: 5,
+        flashTimeout: null,
+
+        stop() {
+          if (this.rafId) {
+            cancelAnimationFrame(this.rafId);
+            this.rafId = null;
+          }
+          if (this.flashTimeout) {
+            clearTimeout(this.flashTimeout);
+            this.flashTimeout = null;
+          }
+          el.flashOverlay.classList.remove("open");
+        },
+
+        startSlot(slotIdx) {
+          this.stop();
+          state.currentSlot = slotIdx;
+          const word = state.words[slotIdx] || `Từ ${slotIdx + 1}`;
+
+          DrawingPad.clear();
+          el.drawSlotBadge.textContent = `Ô ${slotIdx + 1} / 20`;
+          updateThumbStrip(slotIdx);
+
+          const isAsker = amIAsker();
+          const isDrawer = amIDrawer();
+
+          if (state.mode === "online" && !isDrawer) {
+            el.drawPrompt.textContent = `Từ đang vẽ: ${word}`;
+          } else if (state.mode === "local") {
+            el.drawPrompt.textContent = state.useSpeech ? "Nghe từ khóa & vẽ nhanh!" : word;
+            if (state.useSpeech) AudioFX.speak(word);
+          } else {
+            el.drawPrompt.textContent = "Vẽ thật nhanh theo trí nhớ!";
+          }
+
+          // Flash word for 1 second if enabled
+          if (state.useFlash && (isDrawer || state.mode === "local")) {
+            el.flashWordText.textContent = word;
+            el.flashOverlay.classList.add("open");
+            this.flashTimeout = setTimeout(() => {
+              el.flashOverlay.classList.remove("open");
+            }, 1000);
+          }
+
+          this.startTime = performance.now();
+          this.lastWholeSec = 5;
+          const tick = (now) => {
+            if (state.phase !== "draw") return;
+            const elapsed = now - this.startTime;
+            const remMs = Math.max(0, this.slotDurationMs - elapsed);
+            const remSec = remMs / 1000;
+            const pct = (remMs / this.slotDurationMs) * 100;
+
+            el.drawTimer.textContent = remSec.toFixed(1) + "s";
+            el.drawProgress.style.width = pct + "%";
+
+            const urgent = remSec <= 2.0;
+            const warn = remSec <= 3.2 && !urgent;
+            el.drawTimer.className = "timer-num" + (urgent ? " danger" : (warn ? " warn" : ""));
+            el.drawProgress.className = "progress-fill" + (urgent ? " danger" : (warn ? " warn" : ""));
+
+            const whole = Math.ceil(remSec);
+            if (whole < this.lastWholeSec && whole > 0) {
+              this.lastWholeSec = whole;
+              AudioFX.tick(whole <= 2);
+            }
+
+            if (remMs <= 0) {
+              this.finishSlot();
+              return;
+            }
+            this.rafId = requestAnimationFrame(tick);
+          };
+          this.rafId = requestAnimationFrame(tick);
+        },
+
+        finishSlot() {
+          this.stop();
+          AudioFX.beepNext();
+          const idx = state.currentSlot;
+          const dataUrl = DrawingPad.captureCompactDataUrl();
+          state.drawings[idx] = dataUrl;
+          updateThumbStrip(idx + 1);
+
+          if (state.mode === "online" && amIDrawer()) {
+            PeerManager.send({ type: "SLOT_DONE", index: idx, img: dataUrl });
+          }
+
+          if (idx + 1 < 20) {
+            this.startSlot(idx + 1);
+          } else {
+            // All 20 slots complete -> start Memory Quiz!
+            if (state.mode === "local" || amIAsker()) {
+              MemoryQuiz.begin();
+            } else {
+              // Drawer waits briefly for Asker's shuffled order packet
+              el.drawPrompt.textContent = "Hoàn tất 20 ô! Đang chuyển sang Truy hồi trí nhớ...";
+            }
+          }
+        }
+      };
+
+      // ============================================================
+      // 7. MEMORY QUIZ (Shuffled Order + 3 "Úp giấy" Blind Questions)
+      // ============================================================
+      const MemoryQuiz = {
+        begin(remoteOrder = null, remoteBlind = null) {
+          TimerEngine.stop();
+          state.results = new Array(20).fill(null);
+
+          if (remoteOrder && remoteBlind) {
+            state.quizOrder = remoteOrder;
+            state.blindSet = new Set(remoteBlind);
+          } else {
+            state.quizOrder = WordBank.shuffle(Array.from({ length: 20 }, (_, i) => i));
+            state.blindSet = new Set();
+            if (state.useBlind) {
+              const picks = WordBank.shuffle(Array.from({ length: 20 }, (_, i) => i)).slice(0, 3);
+              picks.forEach((p) => state.blindSet.add(p));
+            }
+            if (state.mode === "online") {
+              PeerManager.send({
+                type: "QUIZ_START",
+                order: state.quizOrder,
+                blind: Array.from(state.blindSet)
+              });
+            }
+          }
+
+          state.quizCursor = 0;
+          showScreen("quiz");
+          this.renderCurrent();
+        },
+
+        renderCurrent() {
+          const cur = state.quizCursor;
+          const slotIdx = state.quizOrder[cur];
+          const isBlind = state.blindSet.has(slotIdx);
+          const isAsker = amIAsker();
+          const rightCount = state.results.filter((r) => r === true).length;
+
+          el.quizProgress.textContent = `Câu ${cur + 1} / 20`;
+          el.quizQuestion.textContent = `Ô số ${slotIdx + 1} là gì?`;
+          el.quizScorePill.textContent = `Đúng: ${rightCount}`;
+          el.quizImg.src = state.drawings[slotIdx] || "";
+          el.quizImgCard.classList.toggle("blind", isBlind);
+          el.blindSlotHint.textContent = `Hãy nhớ lại xem bạn đã vẽ gì ở Ô số ${slotIdx + 1}!`;
+
+          el.quizAnswerBox.style.display = isAsker ? "block" : "none";
+          el.quizSecretWord.textContent = state.words[slotIdx] || "";
+          el.quizJudgeRow.style.display = isAsker ? "flex" : "none";
+          el.quizGuessForm.style.display = (!isAsker && state.mode === "online") ? "flex" : "none";
+          el.quizGuessInput.value = "";
+        },
+
+        grade(isRight, broadcast = true) {
+          const slotIdx = state.quizOrder[state.quizCursor];
+          state.results[slotIdx] = isRight;
+
+          // Reveal blind image briefly with reaction
+          el.quizImgCard.classList.remove("blind");
+          el.quizAnswerBox.style.display = "block";
+          el.quizSecretWord.textContent = state.words[slotIdx] || "";
+
+          if (isRight) {
+            AudioFX.correct();
+            popReaction("❤️");
+          } else {
+            AudioFX.wrong();
+            popReaction("😂");
+          }
+
+          if (broadcast && state.mode === "online") {
+            PeerManager.send({ type: "QUIZ_GRADE", cursor: state.quizCursor, isRight });
+          }
+
+          setTimeout(() => {
+            if (state.quizCursor + 1 < 20) {
+              state.quizCursor += 1;
+              this.renderCurrent();
+            } else {
+              this.finishQuiz();
+            }
+          }, 720);
+        },
+
+        finishQuiz() {
+          const roundScore = state.results.filter((r) => r === true).length;
+          if (state.roundTurn % 2 === 0) state.totalScores.p2 += roundScore;
+          else state.totalScores.p1 += roundScore;
+          updateHeaderScore();
+
+          const themeName = WordBank.themes[state.themeIndex].name;
+          el.sumTitle.textContent = `Hoàn thành! ${drawerName()} đoán đúng ${roundScore}/20 ô`;
+          el.sumSub.textContent = `Chủ đề: ${themeName} · Tổng điểm: ${state.myName} ${state.totalScores.p1} — ${state.p2Name} ${state.totalScores.p2}`;
+
+          // Show fun penalty suggestion if scores differ after swapping
+          if (state.totalScores.p1 !== state.totalScores.p2) {
+            const loser = state.totalScores.p1 < state.totalScores.p2 ? state.myName : state.p2Name;
+            el.penaltyBox.style.display = "block";
+            el.penaltyBox.textContent = `🎁 Hình phạt vui gợi ý cho ${loser}: ${WordBank.randomPenalty()}`;
+          } else {
+            el.penaltyBox.style.display = "none";
+          }
+
+          renderSummaryGrid();
+          showScreen("summary");
+        }
+      };
+
+      // ============================================================
+      // 8. EXPORT 4×5 NOTEBOOK GRID PNG
+      // ============================================================
+      const ExportGridPNG = {
+        loadImg(src) {
+          return new Promise((resolve) => {
+            if (!src) return resolve(null);
+            const im = new Image();
+            im.onload = () => resolve(im);
+            im.onerror = () => resolve(null);
+            im.src = src;
+          });
+        },
+
+        async download() {
+          const cols = 4;
+          const rows = 5;
+          const pad = 44;
+          const gap = 24;
+          const cellW = 280;
+          const cellH = 264;
+          const headerH = 140;
+          const footerH = 72;
+
+          const W = pad * 2 + cols * cellW + (cols - 1) * gap;
+          const H = headerH + rows * cellH + (rows - 1) * gap + footerH;
+
+          const off = document.createElement("canvas");
+          off.width = W;
+          off.height = H;
+          const c = off.getContext("2d");
+
+          // Cozy notebook cream background
+          c.fillStyle = "#fff8f3";
+          c.fillRect(0, 0, W, H);
+          c.strokeStyle = "#f0dfd4";
+          c.lineWidth = 6;
+          c.strokeRect(14, 14, W - 28, H - 28);
+
+          const rightCount = state.results.filter((r) => r === true).length;
+          const themeName = WordBank.themes[state.themeIndex].name;
+          const dateStr = new Date().toLocaleDateString("vi-VN");
+
+          c.textAlign = "center";
+          c.fillStyle = "#fb6f92";
+          c.font = "900 42px 'Nunito', 'Segoe UI', sans-serif";
+          c.fillText("TỐC KÝ 5 GIÂY — BẢNG 20 Ô", W / 2, 68);
+
+          c.fillStyle = "#4a4e69";
+          c.font = "700 22px 'Nunito', 'Segoe UI', sans-serif";
+          c.fillText(`Chủ đề: ${themeName}  ·  Người vẽ: ${drawerName()}  ·  Đúng ${rightCount}/20  ·  ${dateStr}`, W / 2, 108);
+
+          const imgs = await Promise.all(state.drawings.map((d) => this.loadImg(d)));
+
+          for (let i = 0; i < 20; i++) {
+            const col = i % cols;
+            const row = Math.floor(i / cols);
+            const x = pad + col * (cellW + gap);
+            const y = headerH + row * (cellH + gap);
+            const ok = state.results[i] === true;
+
+            c.fillStyle = "#ffffff";
+            c.fillRect(x, y, cellW, cellH);
+            c.strokeStyle = ok ? "#1fa89a" : "#f4a4b7";
+            c.lineWidth = 3;
+            c.strokeRect(x, y, cellW, cellH);
+
+            // Number & check/cross
+            c.textAlign = "left";
+            c.fillStyle = "#4a4e69";
+            c.font = "900 18px 'Nunito', 'Segoe UI', sans-serif";
+            c.fillText(`#${i + 1}`, x + 12, y + 26);
+
+            c.textAlign = "right";
+            c.fillStyle = ok ? "#1fa89a" : "#ef476f";
+            c.font = "900 22px 'Segoe UI', sans-serif";
+            c.fillText(ok ? "✓" : "✗", x + cellW - 12, y + 27);
+
+            // Drawing image
+            const ix = x + 12;
+            const iy = y + 36;
+            const iw = cellW - 24;
+            const ih = 180;
+            c.fillStyle = "#fffdfb";
+            c.fillRect(ix, iy, iw, ih);
+            if (imgs[i]) {
+              c.drawImage(imgs[i], ix, iy, iw, ih);
+            }
+            c.strokeStyle = "#f2e7df";
+            c.lineWidth = 1.5;
+            c.strokeRect(ix, iy, iw, ih);
+
+            // Word label
+            c.textAlign = "center";
+            c.fillStyle = "#4a4e69";
+            c.font = "800 18px 'Nunito', 'Segoe UI', sans-serif";
+            c.fillText(state.words[i] || "", x + cellW / 2, y + cellH - 18, cellW - 16);
+          }
+
+          c.textAlign = "center";
+          c.fillStyle = "#fb6f92";
+          c.font = "700 20px 'Nunito', 'Segoe UI', sans-serif";
+          c.fillText("Tốc Ký 5 Giây — Truy Hồi Trí Nhớ 💕", W / 2, H - 28);
+
+          const a = document.createElement("a");
+          a.download = `toc-ky-5-giay-${new Date().toISOString().slice(0, 10)}.png`;
+          a.href = off.toDataURL("image/png");
+          a.click();
+        }
+      };
+
+      // ============================================================
+      // 9. UI HELPERS & ONLINE PACKET HANDLER
+      // ============================================================
+      function renderWordsGrid() {
+        el.wordsGrid.innerHTML = "";
+        for (let i = 0; i < 20; i++) {
+          const div = document.createElement("div");
+          div.className = "word-slot";
+          div.innerHTML = `<span class="word-num">${i + 1}</span>`;
+          const inp = document.createElement("input");
+          inp.type = "text";
+          inp.value = state.words[i] || "";
+          inp.maxLength = 30;
+          inp.addEventListener("input", () => {
+            state.words[i] = inp.value;
+          });
+          div.appendChild(inp);
+          el.wordsGrid.appendChild(div);
+        }
+      }
+
+      function applyTheme(idx) {
+        state.themeIndex = idx;
+        el.topicName.textContent = WordBank.themes[idx].name;
+        state.words = WordBank.pickWords(idx);
+        renderWordsGrid();
+      }
+
+      function spinTopic() {
+        el.btnSpinTopic.disabled = true;
+        el.topicName.classList.add("spinning");
+        let ticks = 0;
+        const interval = setInterval(() => {
+          const rand = Math.floor(Math.random() * WordBank.themes.length);
+          el.topicName.textContent = WordBank.themes[rand].name;
+          AudioFX.tick(false);
+          ticks++;
+          if (ticks >= 12) {
+            clearInterval(interval);
+            el.topicName.classList.remove("spinning");
+            el.btnSpinTopic.disabled = false;
+            applyTheme(rand);
+            AudioFX.beepNext();
+          }
+        }, 75);
+      }
+
+      function updateThumbStrip(activeIdx) {
+        el.thumbStrip.innerHTML = "";
+        for (let i = 0; i < 20; i++) {
+          const box = document.createElement("div");
+          box.className = "thumb-item" + (i === activeIdx ? " current" : "") + (state.drawings[i] ? " done" : "");
+          if (state.drawings[i]) {
+            box.innerHTML = `<img src="${state.drawings[i]}" alt="${i + 1}" /><span class="thumb-idx">${i + 1}</span>`;
+          } else {
+            box.textContent = String(i + 1);
+          }
+          el.thumbStrip.appendChild(box);
+          if (i === activeIdx) box.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+        }
+      }
+
+      function renderSummaryGrid() {
+        el.summaryGrid.innerHTML = "";
+        for (let i = 0; i < 20; i++) {
+          const ok = state.results[i] === true;
+          const cell = document.createElement("div");
+          cell.className = "sum-cell " + (ok ? "ok" : "bad");
+          cell.innerHTML = `
+            <div class="sum-head">
+              <span>#${i + 1}</span>
+              <span class="${ok ? "sum-mark-ok" : "sum-mark-bad"}">${ok ? "✓" : "✗"}</span>
+            </div>
+            <div class="sum-img-wrap">
+              ${state.drawings[i] ? `<img src="${state.drawings[i]}" alt="Ô ${i + 1}" />` : ""}
+            </div>
+            <div class="sum-word" title="${state.words[i] || ""}">${state.words[i] || ""}</div>
+          `;
+          el.summaryGrid.appendChild(cell);
+        }
+      }
+
+      function showNotice(title, sub) {
+        el.noticeTitle.textContent = title;
+        el.noticeSub.textContent = sub;
+        el.noticeModal.classList.add("open");
+      }
+
+      function startDrawingPhase() {
+        state.drawings = new Array(20).fill("");
+        state.useBlind = el.chkBlind.checked;
+        state.useFlash = el.chkFlash.checked;
+        state.useSpeech = el.chkSpeech.checked;
+        el.btnSpeakAgain.style.display = (state.mode === "local" && state.useSpeech) ? "inline-flex" : "none";
+
+        showScreen("draw");
+        TimerEngine.startSlot(0);
+      }
+
+      function handlePacket(pkt) {
+        if (!pkt || !pkt.type) return;
+        switch (pkt.type) {
+          case "HELLO":
+            state.p2Name = pkt.name || "Người ấy";
+            updateHeaderScore();
+            break;
+          case "START_DRAW":
+            state.themeIndex = pkt.themeIndex;
+            state.words = pkt.words;
+            state.useBlind = !!pkt.useBlind;
+            state.useFlash = !!pkt.useFlash;
+            el.topicName.textContent = WordBank.themes[state.themeIndex].name;
+            renderWordsGrid();
+            startDrawingPhase();
+            break;
+          case "STROKE":
+            DrawingPad.line(pkt.p1, pkt.p2);
+            break;
+          case "CLEAR_PAD":
+            DrawingPad.clear();
+            break;
+          case "SLOT_DONE":
+            state.drawings[pkt.index] = pkt.img;
+            updateThumbStrip(pkt.index + 1);
+            break;
+          case "STOP_DRAW":
+            TimerEngine.stop();
+            showScreen("setup");
+            break;
+          case "QUIZ_START":
+            MemoryQuiz.begin(pkt.order, pkt.blind);
+            break;
+          case "QUIZ_GUESS":
+            el.quizAnswerBox.innerHTML = `Người đoán trả lời: <strong>${pkt.text}</strong> · Đáp án gốc: <span id="quiz-secret-word">${state.words[state.quizOrder[state.quizCursor]]}</span>`;
+            break;
+          case "QUIZ_GRADE":
+            MemoryQuiz.grade(pkt.isRight, false);
+            break;
+          case "SWAP_ROLE":
+            state.roundTurn += 1;
+            applyTheme(Math.floor(Math.random() * WordBank.themes.length));
+            updateHeaderScore();
+            showScreen("setup");
+            break;
+          case "LEAVE":
+            TimerEngine.stop();
+            showNotice("Đối thủ đã rời phòng", "Hẹn gặp lại hai bạn lượt sau nhé!");
+            break;
+        }
+      }
+
+      // ============================================================
+      // 10. EVENT WIRING & BOOT
+      // ============================================================
+      DrawingPad.bind();
+      if (!AudioFX.speechSupported) el.wrapSpeech.style.display = "none";
+
+      el.btnSound.addEventListener("click", () => {
+        AudioFX.soundEnabled = !AudioFX.soundEnabled;
+        el.btnSound.textContent = AudioFX.soundEnabled ? "🔊" : "🔇";
+      });
+
+      el.btnHome.addEventListener("click", () => {
+        TimerEngine.stop();
+        el.lobbyModal.classList.add("open");
+      });
+
+      el.btnPlayLocal.addEventListener("click", () => {
+        PeerManager.destroy();
+        state.mode = "local";
+        state.isHost = true;
+        state.myName = el.inputMyName.value.trim() || "Anh";
+        state.p2Name = el.inputP2Name.value.trim() || "Em";
+        state.totalScores = { p1: 0, p2: 0 };
+        state.roundTurn = 0;
+        el.netDot.className = "net-dot connected";
+        el.netText.textContent = "Local";
+        el.lobbyModal.classList.remove("open");
+        updateHeaderScore();
+        showScreen("setup");
+      });
+
+      el.btnCreateRoom.addEventListener("click", () => PeerManager.createRoom());
+      el.btnJoinRoom.addEventListener("click", () => PeerManager.joinRoom(el.joinRoomInput.value));
+      el.btnCopyLink.addEventListener("click", async () => {
+        const url = el.inviteLinkInput.value;
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(url);
+          else { el.inviteLinkInput.select(); document.execCommand("copy"); }
+          el.copyNote.textContent = "Đã copy link! Gửi cho người ấy nhé 💌";
+        } catch (_) {
+          el.copyNote.textContent = "Nhấn Ctrl+C để copy link!";
+        }
+      });
+
+      el.btnSpinTopic.addEventListener("click", spinTopic);
+      el.btnShuffleWords.addEventListener("click", () => applyTheme(state.themeIndex));
+
+      el.btnStartDraw.addEventListener("click", () => {
+        // Sanitize 20 words
+        const inputs = el.wordsGrid.querySelectorAll("input");
+        inputs.forEach((inp, i) => {
+          state.words[i] = inp.value.trim() || `Từ ${i + 1}`;
+        });
+        AudioFX.ensure();
+        if (state.mode === "online") {
+          PeerManager.send({
+            type: "START_DRAW",
+            themeIndex: state.themeIndex,
+            words: state.words,
+            useBlind: el.chkBlind.checked,
+            useFlash: el.chkFlash.checked
+          });
+        }
+        startDrawingPhase();
+      });
+
+      el.btnClearPad.addEventListener("click", () => {
+        if (!amIDrawer()) return;
+        DrawingPad.clear();
+        PeerManager.send({ type: "CLEAR_PAD" });
+      });
+
+      el.btnSpeakAgain.addEventListener("click", () => {
+        AudioFX.speak(state.words[state.currentSlot]);
+      });
+
+      el.btnEmergencyStop.addEventListener("click", () => {
+        TimerEngine.stop();
+        PeerManager.send({ type: "STOP_DRAW" });
+        showScreen("setup");
+      });
+
+      el.btnMarkRight.addEventListener("click", () => MemoryQuiz.grade(true, true));
+      el.btnMarkWrong.addEventListener("click", () => MemoryQuiz.grade(false, true));
+
+      el.quizGuessForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const txt = el.quizGuessInput.value.trim();
+        if (!txt) return;
+        PeerManager.send({ type: "QUIZ_GUESS", text: txt });
+        el.quizGuessInput.value = "";
+      });
+
+      el.btnExportPng.addEventListener("click", () => ExportGridPNG.download());
+
+      el.btnSwapRole.addEventListener("click", () => {
+        state.roundTurn += 1;
+        applyTheme(Math.floor(Math.random() * WordBank.themes.length));
+        updateHeaderScore();
+        PeerManager.send({ type: "SWAP_ROLE" });
+        showScreen("setup");
+      });
+
+      el.btnNoticeOk.addEventListener("click", () => {
+        PeerManager.destroy();
+        state.mode = "local";
+        el.noticeModal.classList.remove("open");
+        el.lobbyModal.classList.add("open");
+      });
+
+      // Init default theme & check URL ?room=
+      applyTheme(0);
+      updateHeaderScore();
+
+      const roomParam = new URLSearchParams(window.location.search).get("room");
+      if (roomParam) {
+        el.inputMyName.value = "Em";
+        el.joinRoomInput.value = roomParam.toUpperCase();
+        PeerManager.joinRoom(roomParam);
+      }
+    })();
+  </script>
+</body>
+</html>
